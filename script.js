@@ -17,12 +17,33 @@ let apiKey = null;
 let isWaitingForResponse = false;
 let attachedImages = [];
 
+// System instruction - customize this to change Gemini's behavior
+const SYSTEM_INSTRUCTION = "You are a helpful and friendly AI assistant. Be concise, clear, and conversational in your responses.";
+
+// API key from build-time environment variable (injected by build script)
+// This will be replaced during build if GEMINI_API_KEY env var is set
+const BUILD_API_KEY = '{{GEMINI_API_KEY}}';
+
 // Initialize
 function init() {
-    // Use hardcoded API key
-    apiKey = 'AIzaSyAlPpELKm2OKp0gp7BP6oRHkSPZ2Gvq8Fs';
-    apiKeySection.classList.add('hidden');
-    messageInput.focus();
+    // Priority: 1) Build-time API key, 2) Saved in localStorage, 3) Show input UI
+    if (BUILD_API_KEY && BUILD_API_KEY !== '{{GEMINI_API_KEY}}' && BUILD_API_KEY.trim() !== '') {
+        // Use build-time API key
+        apiKey = BUILD_API_KEY;
+        localStorage.setItem('gemini_api_key', BUILD_API_KEY);
+        apiKeySection.classList.add('hidden');
+        messageInput.focus();
+    } else {
+        // Check for saved API key
+        const savedApiKey = localStorage.getItem('gemini_api_key');
+        if (savedApiKey) {
+            apiKey = savedApiKey;
+            apiKeySection.classList.add('hidden');
+            messageInput.focus();
+        } else {
+            apiKeySection.classList.remove('hidden');
+        }
+    }
 
     // Event listeners
     saveApiKeyBtn.addEventListener('click', saveApiKey);
@@ -269,16 +290,28 @@ async function sendMessage() {
             });
         }
 
+        // Build request body with system instruction
+        const requestBody = {
+            contents: [{
+                parts: parts
+            }]
+        };
+
+        // Add system instruction if defined
+        if (SYSTEM_INSTRUCTION) {
+            requestBody.system_instruction = {
+                parts: [{
+                    text: SYSTEM_INSTRUCTION
+                }]
+            };
+        }
+
         const response = await fetch(`${GEMINI_API_URL}?key=${apiKey}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-                contents: [{
-                    parts: parts
-                }]
-            })
+            body: JSON.stringify(requestBody)
         });
 
         if (!response.ok) {

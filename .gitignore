@@ -12,6 +12,9 @@ Thumbs.db
 # Logs
 *.log
 
-# Node modules (if you add any later)
+# Node modules
 node_modules/
+
+# Build artifacts (script.js will be generated)
+# Note: We'll keep script.js in git for now, but it will be overwritten during build
 
